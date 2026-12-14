@@ -173,7 +173,7 @@
         <div class="row actions"><button id="add-font">新增字體</button></div>
       </div>
       <ul class="notes">
-        <li>上傳的是<strong>字體瘦身工具</strong>產生的 <code>.otf.gz</code>（meta repo 的 tools/字體瘦身.command）。</li>
+        <li>上傳的是<strong>字體瘦身工具</strong>產生的 <code>.otf.gz</code>（縮小過、用 gzip 壓縮的字體檔）。</li>
         <li>修改會先存成草稿，按「發布」才會讓 App 下載新的清單。ID 永遠不可改、不可重用；發布過的字體不能刪除，只能停用。</li>
         <li>「有授權」只是標示，不會擋上傳。內建的 Noto Sans TC 不在這個清單裡。</li>
         <li>「來源／授權說明」會照原樣顯示在 App 的字體設定頁與開放原始碼授權頁；授權條款要求標示來源的字體一定要填，不需要的可以留空。</li>
