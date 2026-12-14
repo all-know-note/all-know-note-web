@@ -1,0 +1,222 @@
+/* 全知筆記網站。顏色跟 App 一樣用湖水綠；跟著系統的深淺色。
+   底色 #45CFCB 太亮，不能當文字：它上面的字用 --on-accent，淺色主題的文字與連結用較深的 --accent。
+   ★ 不要在 :root 宣告 color-scheme：頁面是深色、Google 登入按鈕的 iframe 是淺色時，瀏覽器會在
+     iframe 後面畫不透明的底，按鈕周圍就出現白色方框。原生表單元件需要深色時，只對 input、select 宣告。 */
+:root {
+  --bg: #f2f9f9;
+  --surface: #ffffff;
+  --surface2: #e2f2f1;
+  --border: #c3dedd;
+  --text: #1b2a2b;
+  --text2: #3f5759;
+  --muted: #4f696b;
+  --accent: #0b757b;
+  --accent-fill: #45cfcb;
+  --on-accent: #04302f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1718;
+    --surface: #162122;
+    --surface2: #1f2d2e;
+    --border: #304344;
+    --text: #e6f1f1;
+    --text2: #b4c8c8;
+    --muted: #8fa6a6;
+    --accent: #5fdad5;
+    --accent-fill: #45cfcb;
+    --on-accent: #04302f;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+a { color: var(--accent); }
+header.top {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header.top img { width: 36px; height: 36px; border-radius: 10px; display: block; }
+header.top .title { font-weight: 500; font-size: 17px; flex: 1; }
+main { max-width: 860px; margin: 0 auto; padding: 16px; }
+.card {
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 16px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+}
+.row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.grow { flex: 1; min-width: 200px; }
+.muted { color: var(--muted); font-size: 13px; }
+.links { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 500;
+}
+.btn.primary { background: var(--accent-fill); color: var(--on-accent); border-color: transparent; }
+.legal h2 { font-size: 17px; margin: 22px 0 8px; }
+.legal p, .legal li { color: var(--text); }
+.legal blockquote { margin: 12px 0; padding: 10px 14px; background: var(--surface2); border-radius: 12px; }
+.scroll-x { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 13px; min-width: 560px; }
+th, td { border: 1px solid var(--border); padding: 6px 8px; vertical-align: top; text-align: left; }
+th { background: var(--surface2); font-weight: 500; }
+code { background: var(--surface2); padding: 0 4px; border-radius: 4px; font-size: 13px; }
+footer { text-align: center; color: var(--muted); font-size: 13px; padding: 16px 16px 32px; }
+
+/* Admin console. */
+button {
+  font: inherit;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 8px 16px;
+  min-height: 40px;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary { background: var(--accent-fill); color: var(--on-accent); border-color: transparent; font-weight: 500; }
+button.danger { color: var(--danger); }
+input, select, textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+/* Native controls (select lists, file pickers) dark in dark mode. Scoped to the controls on purpose:
+   on :root it would put a white box behind the Google sign-in button (its iframe is light). */
+@media (prefers-color-scheme: dark) { input, select, textarea { color-scheme: dark; } }
+textarea { width: 100%; min-height: 4em; }
+:root { --danger: #bc4339; --ok: #1f7350; --warn: #8a5e00; }
+@media (prefers-color-scheme: dark) { :root { --danger: #f59a92; --ok: #8ed6b5; --warn: #f6cf7a; } }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.tabs button.active { background: var(--surface); border-color: var(--accent); }
+.pill { display: inline-block; border-radius: 999px; padding: 0 10px; background: var(--surface2); font-size: 12px; }
+.banner { border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; background: var(--surface2); }
+.banner.warn { border: 1px solid var(--warn); }
+.ok { color: var(--ok); }
+.warn { color: var(--warn); }
+.danger { color: var(--danger); }
+pre.log { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: var(--surface2); border-radius: 12px; padding: 10px; max-height: 420px; overflow: auto; }
+progress { width: 10em; }
+
+/* Admin console layout (admin.html has <body class="console">). The rules that touch elements the
+   home and legal pages also use (main, cards, tabs, tables) are scoped to it: those pages keep
+   their narrower reading column and bordered tables. */
+.console main { max-width: 1120px; padding: 24px 20px 40px; }
+.console .card { padding: 24px; margin-bottom: 20px; }
+.console .card > :first-child { margin-top: 0; }
+.console .card > :last-child { margin-bottom: 0; }
+.console h3 { font-size: 16px; margin: 0 0 6px; }
+.console .row > h3 { margin-bottom: 0; }
+.console h4 { margin: 20px 0 8px; }
+/* Tabs read as navigation, not as one more row of buttons: only the current one is outlined. */
+.console .tabs { gap: 4px; margin-bottom: 20px; }
+.console .tabs button:not(.active) { background: transparent; border-color: transparent; color: var(--text2); }
+.console .tabs button:not(.active):hover { background: var(--surface2); }
+.console input, .console select, .console textarea { padding: 7px 12px; }
+.console select { min-height: 40px; }
+.push { margin-left: auto; }
+.nowrap { white-space: nowrap; }
+/* A control with its name above it. */
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 13px; color: var(--muted); }
+.field > input, .field > select, .field > textarea { width: 100%; font-size: 15px; }
+.field > .short { width: 10em; max-width: 100%; }
+.field-short { flex: none; width: 6em; }
+.field-wide { flex: 1 1 14em; max-width: 28em; }
+.form { display: grid; gap: 16px; max-width: 42em; margin: 16px 0; }
+.actions { margin-top: 16px; }
+/* Filters above a list: names above the boxes, the count at the far end. */
+.toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin-bottom: 16px; }
+.toolbar .field { min-width: 8em; }
+.toolbar .count { margin-left: auto; padding-bottom: 9px; }
+/* Lists: rows divided by a line, no grid of boxes. */
+.console table { width: 100%; min-width: 0; font-size: 14px; border-collapse: separate; border-spacing: 0; }
+.console th, .console td { border: 0; padding: 12px; }
+.console td { border-top: 1px solid var(--border); }
+.console tbody tr:first-child td { border-top: 0; }
+/* Free text (a description, an id) may break anywhere; an e-mail address in its own column doesn't. */
+.breakable { overflow-wrap: anywhere; }
+.console th { padding: 8px 12px; font-size: 13px; color: var(--text2); white-space: nowrap; }
+.console th:first-child { border-radius: 10px 0 0 10px; }
+.console th:last-child { border-radius: 0 10px 10px 0; }
+/* A button in a row sits on the text line; the row stays as tall as the rows without one. */
+.console td button { min-height: 32px; margin: -5px 0; padding: 3px 14px; white-space: nowrap; }
+.console td .sub { display: block; margin-top: 4px; }
+.console tr[data-fb] { cursor: pointer; }
+.console tr[data-fb]:hover td { background: var(--surface2); }
+.add-row { align-items: flex-end; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+/* An entry's heading with its close button: the button keeps its corner when the heading wraps. */
+.detail-head { flex-wrap: nowrap; align-items: flex-start; }
+.detail-head > div { min-width: 0; padding-top: 8px; }
+.detail-head strong { margin-right: 12px; }
+.detail-head button { flex: none; }
+/* Font list: one block per font, every control named. The statement gets the second column, wide
+   enough to read a source line in. */
+.font-item { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+.font-head { margin-bottom: 12px; }
+.font-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px 32px; }
+.font-main { display: grid; gap: 14px; align-content: start; }
+.font-main .row { align-items: flex-end; }
+.checks { gap: 8px 24px; }
+.checks label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; white-space: nowrap; }
+/* What is uploaded now, then the picker under it. On a narrow screen the picker is what gives way:
+   its 未選擇任何檔案 text is cut short. */
+.file-info { display: grid; gap: 6px; justify-items: start; font-size: 14px; color: var(--text); }
+.file-info input[type=file] { width: 16em; max-width: 100%; padding: 5px 8px; font-size: 13px; }
+.notes { margin: 0; padding-left: 1.4em; color: var(--muted); font-size: 13px; }
+.notes li + li { margin-top: 4px; }
+
+/* Below the width a five-column list needs, each row becomes a small block instead of a table row
+   squeezed until its text stands one character to a line. */
+@media (max-width: 880px) {
+  .console table, .console tbody { display: block; }
+  .console thead { display: none; }
+  .console tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 12px 0; border-top: 1px solid var(--border); }
+  .console tbody tr:first-child { border-top: 0; padding-top: 0; }
+  .console tbody tr:last-child { padding-bottom: 0; }
+  .console td { display: block; border: 0; padding: 0; overflow-wrap: anywhere; }
+  .console td button { margin: 0; }
+  .console tr[data-fb]:hover td { background: none; }
+  /* Where each cell goes in the block: .lead starts it, .aside sits at the end of the first line,
+     .line cells take a line each below, .last comes after those. */
+  .console td.lead { font-weight: 500; }
+  .console td.aside { order: 1; margin-left: auto; }
+  .console td.line { order: 2; flex-basis: 100%; }
+  .console td.last { order: 3; }
+  .console td.minor { color: var(--muted); font-size: 13px; }
+  .console td.empty { display: none; }
+}
+/* Phones: less padding, filters two to a line. */
+@media (max-width: 640px) {
+  .console main { padding: 16px 12px 32px; }
+  .console .card { padding: 16px; margin-bottom: 14px; }
+  .toolbar .field { flex: 1 1 40%; }
+  .toolbar .count { margin-left: 0; padding-bottom: 0; flex-basis: 100%; }
+}
+
+/* .btn and other elements that set display override the browser's built-in [hidden] rule
+   (the 管理後台 link showed before signing in); force it back. */
+[hidden] { display: none !important; }

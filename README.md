@@ -1,0 +1,277 @@
+# 中文
+
+## 全知筆記 — 網站與管理後台
+
+筆記 App「全知筆記」的網站（首頁、使用者條款、隱私權政策、APK 下載）與管理後台。純靜態網頁，部署在 GitHub Pages。這份文件分成兩個獨立的部分，請依需求閱讀：
+
+- **[專案報告](#專案報告)**：網站有哪些頁面、後台怎麼登入、為什麼這樣設計。
+- **[架設 SOP](#架設-sop)**：在本機預覽、部署到 GitHub Pages、設定值。
+
+這兩部分刻意分開，不要交叉閱讀；報告是背景知識，SOP 是操作手冊。
+
+---
+
+## 專案報告
+
+### 這是什麼
+
+| 頁面 | 內容 |
+|---|---|
+| `index.html` | 首頁：App 介紹、「你的筆記只在你手上」、下載、字體（App 提供的字體與各自的來源，授權要求標示來源的字體在這裡照原文標示）。上方的頁籤可以在同一頁切換到使用者條款、隱私權政策（網址會帶 `?doc=terms` / `?doc=privacy`，可以直接分享）。右上角可以用 Google 登入：一般使用者登入沒有作用；管理員登入後才出現「管理後台」的入口。 |
+| `legal.html?doc=terms` / `privacy` | 條款與政策的單獨頁面，內容和首頁頁籤是同一份。App 內與 Google 同意畫面連的是這個網址，所以保留。 |
+| `admin.html` | 管理後台，六個分頁：字體（字體清單的編輯，包含每個字體的來源／授權說明；上傳字體檔、發布）、App 版本（強制更新門檻、原因、公告）、意見回饋、管理員、操作紀錄（誰在後台做了什麼、有沒有成功，只能看）、系統（快取與資料庫的版本、重新載入快取、登出所有裝置）。 |
+
+### 系統架構
+
+```
+all-know-note/                ← meta repo，本機開發統一入口，本身不部署
+├── all-know-note-app/        ← Flutter Android App
+├── all-know-note-web/        ← 本 repo，部署到 GitHub Pages（純靜態 HTML/CSS/JS）
+└── router-backend/           ← 共用後端（Render），全知筆記的 API 掛在 /all-know-note 底下
+```
+
+沒有任何前端框架或建置流程，`.html`、`.css`、`.js` 直接交給 GitHub Pages。唯一的外部 script 是 Google Identity Services（Google 登入按鈕）；管理後台的資料都向後端的 `/api/admin/*` 讀寫。
+
+### 前端的鎖只是方便，權限在後端
+
+首頁只有管理員登入後才顯示「管理後台」的入口，但這只是方便，不是安全措施：任何人都能直接打開 `admin.html`（沒有登入狀態時會直接跳回首頁；登入只在首頁做，按「登出」也回到首頁）。真正的檢查在後端：`/api/admin/*` 每一個請求都要帶管理員的 session，後端每次都確認「這個 Email 現在還是不是管理員」。後端的 CORS 也只允許這個網站的網址呼叫。
+
+### 登入：Google 的憑證只用一次
+
+Google 的 ID token 大約一小時就過期，不能當長期憑證，否則後台開著超過一小時就會在操作中途失效。所以：
+
+- 管理員登入時，網頁把 Google 的憑證送到後端，後端驗證後發一張我們自己的 session token；之後的請求都帶這張（`js/api.js`）。
+- session token 存在這個瀏覽器的 `localStorage`，關掉分頁、重新整理、重開瀏覽器都還是登入狀態；滑動式有效期，連續 90 天沒用才過期。後端回 401 時才清掉，讓使用者重新登入。首頁只要有存著的 session 就先顯示「管理後台」，不等後端醒來。懷疑 session 外流時，後台「系統」的「登出所有裝置」會讓這個帳號在每個瀏覽器的登入都失效。
+- 首頁的 Google 登入，憑證也只送到後端確認是不是管理員，用完即丟。
+
+### 下載點：APK 放在 App repo 的 GitHub Release
+
+App 不在 Google Play 上架，首頁的「下載最新版全知筆記」連到 `all-know-note-app` 的 GitHub Release：`v<版本號>` 這個 tag 上的 `all-know-note-<版本號>.apk`。網址由 `js/config.js` 的 `apkVersion` 組出來，所以發新版只要改一個值；`apkVersion` 空白時不顯示按鈕，改寫「準備中」，不會出現連到不存在檔案的連結。哪天上架了，填 `playUrl`，首頁就改成「到 Google Play 下載」。
+
+### 條款與政策和 App 內建的是同一份
+
+`legal/*.md` 由 meta repo 的 `tools/sync_texts.sh` 從 App 的 `assets/texts/` 複製過來，網站與 App 不會說兩套話。不要直接改這裡的檔案，改 App 那份再複製。Markdown 由 `js/md.js` 轉成 HTML（只支援條款用到的語法：標題、段落、清單、表格、粗體、連結）。看起來像語法、其實不是的行（例如 `#標籤`）當成一般文字；每個分支都至少吃掉一行，不然整頁會卡死。
+
+### 慢回應不能蓋掉新畫面
+
+後台每次讀取都拿一個編號，比較慢的舊回應晚回來時直接丟掉，不覆蓋比較新的畫面。字體上傳中的狀態記在模組層級（`uploading`），不記在畫面上：上傳期間任何編輯、發布、切換頁籤都會重畫字體清單，重畫後的那個字體仍然要顯示進度、不能再開第二次上傳。上傳請求的每一種結束方式（成功、網路錯誤、逾時、中斷）都會解除鎖定。
+
+### 後端在休眠時
+
+Render 免費方案閒置 15 分鐘會休眠，喚醒約一分鐘。所以第一次請求給 75 秒，連不上時顯示「可能正在喚醒」；後台打不開時保留登入狀態，重新整理即可重試，不會把管理員登出。
+
+### 後台的版面：每個欄位都有名稱，窄螢幕不用左右捲動
+
+- 意見回饋、管理員、操作紀錄在寬螢幕是表格。視窗寬度 880px 以下（五欄的操作紀錄開始放不下的寬度），每一列改排成一塊：最重要的那一欄在第一行，其餘各佔一行。表格硬塞進手機寬度時，不是要左右捲動，就是每一欄被擠到一個字一行。
+- 意見回饋的版本與機型寫在描述的下面，不另外佔兩欄：描述是唯一的長文字，欄位越多它越窄。
+- 字體清單不用表格，一個字體一塊，每個欄位上面寫名稱。一個字體有名稱、排序、有授權、停用、來源／授權說明、檔案；表格的格子裡放不下欄位名稱，也放不下好幾行的說明。
+- 這些樣式只套在 `admin.html`（`<body class="console">`）。首頁與條款頁和後台共用同一份 `css/style.css`，維持比較窄的閱讀寬度與有格線的表格。
+
+### 檔案結構
+
+```
+all-know-note-web/
+├── index.html          首頁（介紹／條款／政策頁籤、下載、管理員登入）
+├── legal.html          條款與政策的單獨頁面
+├── admin.html          管理後台
+├── css/style.css       全站樣式（跟著系統深淺色）
+├── js/config.js        設定值（後端網址、Google 用戶端 ID、APK 版本、Google Play 網址）
+├── js/api.js           呼叫後端、保存 session token、上傳檔案
+├── js/home.js          首頁：頁籤、下載按鈕、管理員登入
+├── js/admin.js         管理後台
+├── js/md.js            Markdown → HTML
+├── legal/              條款與政策（從 App 複製）
+└── favicon.png、apple-touch-icon.png、icon_256.png
+```
+
+### 已知限制
+
+- 下載的 APK 不經過 Google Play，第一次安裝時手機會要求允許瀏覽器「安裝不明應用程式」。
+- GitHub Pages 免費方案只能用在公開的 repo。
+
+---
+
+# 架設 SOP / Setup Guide
+
+## Part A. 在本機預覽
+
+### 1. 啟動本機網頁伺服器
+
+```bash
+cd all-know-note-web
+python3 -m http.server 8011
+```
+
+瀏覽器打開 `http://localhost:8011`。首頁、條款與政策都不需要後端。
+
+要在本機試 Google 登入時，另外建一個測試用的 OAuth 用戶端，把 `http://localhost:8011` 加進它的「已授權的 JavaScript 來源」，暫時填進 `js/config.js` 的 `googleClientId`；不要把 localhost 加進正式的用戶端。試完改回來。
+
+### 2.（要試管理後台時）接上本機的後端
+
+1. 照 `router-backend` 的 README 把後端跑在本機，全知筆記的設定裡 allowed origins 要包含 `http://localhost:8011`。
+2. 暫時改 `js/config.js` 的 `apiBase` 成本機後端的網址加上 `/all-know-note`，`googleClientId` 改成上一步的測試用戶端（後端的 `ALL_KNOW_NOTE__GOOGLE_CLIENT_ID` 也要是同一個）。**試完改回正式的值，不要提交。**
+3. 重新整理首頁 → 右上角用第一位管理員的帳號登入 → 出現「管理後台」。
+
+按 `Control + C` 停止網頁伺服器。
+
+---
+
+## Part B. 部署到 GitHub Pages
+
+1. repo 的 **Settings → Pages**。
+2. **Build and deployment → Source** 選 **Deploy from a branch**。
+3. **Branch** 選 `main`、資料夾選 `/ (root)` → **Save**。
+4. 一兩分鐘後打開 `https://all-know-note.github.io/all-know-note-web/` 看得到首頁。之後每次推上 `main`，Pages 會自動更新。
+
+---
+
+## Part C. 設定值總覽（`js/config.js`）
+
+這些值都不是秘密（用戶端 ID 本來就會出現在網頁裡）。
+
+| 欄位 | 必填？ | 說明 |
+|---|---|---|
+| `apiBase` | **必填** | 後端網址加上全知筆記的路徑，例如 `https://router-backend-3hl2.onrender.com/all-know-note`，**結尾不要斜線**。 |
+| `googleClientId` | 要用 Google 登入時必填 | Google Cloud「網頁應用程式」用戶端 ID（和後端全知筆記設定的 Google 用戶端 ID 是同一個）。空白時不顯示登入按鈕，也不載入 Google 的程式。 |
+| `playUrl` | 選填 | 上架後填 Google Play 的網址；空白時首頁顯示「目前尚未在 Google Play 上架」。 |
+| `apkVersion` | 選填 | 首頁下載按鈕連到 `all-know-note-app` 的 Release `v<版本號>` 上的 `all-know-note-<版本號>.apk`；空白時不顯示按鈕，改寫「準備中」。 |
+
+---
+
+# English
+
+## all-know-note — Website and Admin Console
+
+The website (home page, Terms of Use, Privacy Policy, APK download) and admin console of all-know-note (全知筆記), a note app. Plain static pages, deployed on GitHub Pages. This document has two independent parts:
+
+- **[Project Report](#project-report)**: what pages the site has, how the console signs in, and why it is designed this way.
+- **[Setup Guide](#setup-guide)**: previewing locally, deploying to GitHub Pages, and the settings.
+
+The two parts are deliberately separate; the report is background, the guide is a manual.
+
+---
+
+## Project Report
+
+### What This Is
+
+| Page | Content |
+|---|---|
+| `index.html` | Home page: about the app, "your notes stay with you", download, fonts (the fonts the app offers and where each comes from; a font whose licence requires naming its source is credited here in the licence's own wording). Tabs at the top switch to the Terms of Use and Privacy Policy on the same page (the address carries `?doc=terms` / `?doc=privacy`, so it can be shared). Google sign-in at the top right: ordinary users get nothing; an admin gets the "管理後台" (admin console) link. |
+| `legal.html?doc=terms` / `privacy` | Stand-alone pages for the terms and policy, the same text as the home page tabs. The app and Google's consent screen link here, so it stays. |
+| `admin.html` | Admin console with six tabs: Fonts (edit the font list, including each font's source and licence statement; upload font files, publish), App version (forced-update threshold, reason, announcement), Feedback, Admins, Audit log (who did what in the console and whether it went through; read-only), System (cache and database versions, reload cache, sign out everywhere). |
+
+### System Architecture
+
+```
+all-know-note/                ← meta repo, local development entry point, not deployed
+├── all-know-note-app/        ← Flutter Android app
+├── all-know-note-web/        ← this repo, deployed to GitHub Pages (static HTML/CSS/JS)
+└── router-backend/           ← shared backend (Render); the all-know-note API lives under /all-know-note
+```
+
+No frontend framework and no build step: the `.html`, `.css` and `.js` files go to GitHub Pages as they are. The only external script is Google Identity Services (the sign-in button); the console reads and writes everything through the backend's `/api/admin/*`.
+
+### The Frontend Lock Is a Convenience; Permissions Live in the Backend
+
+The home page shows the console link only after an admin signs in, but that is a convenience, not a security measure: anyone can open `admin.html` directly (without a stored session it goes straight back to the home page; signing in happens only on the home page, and "Sign out" returns there too). The real check is in the backend: every `/api/admin/*` request must carry an admin session, and the backend confirms every time that the e-mail is still an admin. The backend's CORS also allows only this site's address.
+
+### Sign-In: The Google Credential Is Used Once
+
+Google's ID token expires after about an hour and cannot be the long-term credential, or the console would fail mid-task after an hour. So:
+
+- When an admin signs in, the page sends the Google credential to the backend, which verifies it and issues our own session token; later requests carry that token (`js/api.js`).
+- The session token is kept in this browser's `localStorage`, so closing the tab, reloading or restarting the browser keeps you signed in; it expires only after 90 days without use (sliding). It is cleared only when the backend answers 401, so the user signs in again. With a stored session the home page shows the console link at once instead of waiting for the backend to wake. If a session may have leaked, "登出所有裝置" (sign out everywhere) under System ends that account's session in every browser.
+- The home page's Google sign-in sends the credential to the backend only to check for an admin, and it is then discarded.
+
+### Download: The APK Lives on the App Repo's GitHub Release
+
+The app is not on Google Play, so the home page's download button links to a GitHub Release of `all-know-note-app`: `all-know-note-<version>.apk` on the tag `v<version>`. The address is built from `apkVersion` in `js/config.js`, so a new version changes one value; with `apkVersion` empty the button gives way to "準備中" (coming soon), so there is never a link to a missing file. If it is ever listed, fill in `playUrl` and the home page offers Google Play instead.
+
+### Terms and Policy Are the Same Text as the App's
+
+`legal/*.md` is copied from the app's `assets/texts/` by the meta repo's `tools/sync_texts.sh`, so the site and the app never say different things. Don't edit the files here; edit the app's copy and copy it over. `js/md.js` turns the Markdown into HTML (only the syntax the documents use: headings, paragraphs, lists, tables, bold, links). A line that only looks like syntax (`#tag`) is plain text; every branch takes at least one line, or the page would freeze.
+
+### A Slow Response Must Not Overwrite a Newer Screen
+
+Every console load takes a number; a slow old response that arrives after a newer one is dropped instead of overwriting the newer screen. Font uploads in progress are tracked at module level (`uploading`), not on the page: any edit, publish or tab switch during an upload rebuilds the font list, and the rebuilt entry must still show the progress and not offer a second upload. Every way an upload request can end (success, network error, timeout, abort) releases the lock.
+
+### When the Backend Is Asleep
+
+Render's free plan sleeps after 15 idle minutes and takes about a minute to wake. So the first request gets 75 seconds and a failure says the backend may be waking up; if the console can't load, the session is kept and a reload retries, without signing the admin out.
+
+### Console Layout: Every Control Is Named, and Narrow Screens Don't Scroll Sideways
+
+- Feedback, Admins and Audit log are tables on a wide screen. At 880px and below (where the five-column audit log stops fitting) each row becomes a block: the most important cell on the first line, the others a line each. A table forced into a phone's width either scrolls sideways or squeezes every column to one character per line.
+- The app version and the phone model of a feedback entry sit under its description instead of taking two columns: the description is the only long text, and every extra column makes it narrower.
+- The font list is not a table: one block per font, each control under its name. A font has a name, an order, a licensed flag, a disabled flag, a source and licence statement, and a file; a table cell has no room for the name of a control or for a statement of several lines.
+- These styles apply only to `admin.html` (`<body class="console">`). The home and legal pages share the same `css/style.css` and keep their narrower reading column and bordered tables.
+
+### File Layout
+
+```
+all-know-note-web/
+├── index.html          home page (about / terms / policy tabs, download, admin sign-in)
+├── legal.html          stand-alone terms and policy page
+├── admin.html          admin console
+├── css/style.css       site styles (follow the system's light/dark mode)
+├── js/config.js        settings (backend address, Google client ID, APK version, Google Play address)
+├── js/api.js           backend calls, session token storage, file upload
+├── js/home.js          home page: tabs, download button, admin sign-in
+├── js/admin.js         admin console
+├── js/md.js            Markdown → HTML
+├── legal/              terms and policy (copied from the app)
+└── favicon.png, apple-touch-icon.png, icon_256.png
+```
+
+### Known Limitations
+
+- The downloaded APK does not come through Google Play, so the first install asks to allow the browser to "install unknown apps".
+- GitHub Pages on the free plan works only for public repos.
+
+---
+
+# Setup Guide
+
+## Part A. Preview Locally
+
+### 1. Start a Local Web Server
+
+```bash
+cd all-know-note-web
+python3 -m http.server 8011
+```
+
+Open `http://localhost:8011`. The home page, terms and policy need no backend.
+
+To try Google sign-in locally, create a separate test OAuth client with `http://localhost:8011` among its "Authorized JavaScript origins" and put it in `googleClientId` in `js/config.js` for the test; don't add localhost to the production client. Change it back afterwards.
+
+### 2. (To Try the Admin Console) Connect a Local Backend
+
+1. Run the backend locally as described in the `router-backend` README, with `http://localhost:8011` among all-know-note's allowed origins.
+2. Temporarily set `apiBase` in `js/config.js` to the local backend's address plus `/all-know-note`, and `googleClientId` to the test client from the previous step (the backend's `ALL_KNOW_NOTE__GOOGLE_CLIENT_ID` must be the same one). **Change them back afterwards; never commit them.**
+3. Reload the home page → sign in at the top right with the first admin's account → the console link appears.
+
+Press `Control + C` to stop the web server.
+
+---
+
+## Part B. Deploy to GitHub Pages
+
+1. The repo's **Settings → Pages**.
+2. **Build and deployment → Source**: **Deploy from a branch**.
+3. **Branch**: `main`, folder `/ (root)` → **Save**.
+4. A minute or two later `https://all-know-note.github.io/all-know-note-web/` shows the home page. Every push to `main` updates it automatically.
+
+---
+
+## Part C. Settings Overview (`js/config.js`)
+
+None of these are secret (the client ID appears in the page anyway).
+
+| Field | Required? | Description |
+|---|---|---|
+| `apiBase` | **Required** | Backend address plus the all-know-note path, e.g. `https://router-backend-3hl2.onrender.com/all-know-note`, **no trailing slash**. |
+| `googleClientId` | Required for Google sign-in | Google Cloud "Web application" client ID (the same as the backend all-know-note settings' Google client ID). Empty hides the sign-in button and loads no Google script. |
+| `playUrl` | Optional | Google Play address once listed; empty shows "not yet on Google Play". |
+| `apkVersion` | Optional | The download button links to `all-know-note-<version>.apk` on the `all-know-note-app` Release `v<version>`; empty hides the button and says "準備中". |

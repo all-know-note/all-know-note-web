@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Only this site, the backend and Google sign-in may run or be contacted; no inline script. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; img-src 'self' data:; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://router-backend-3hl2.onrender.com https://accounts.google.com/gsi/">
+  <title>全知筆記</title>
+  <meta name="description" content="Android 筆記 App。文字留在手機，圖片與影片放你自己的 Google 雲端硬碟，手機不會被筆記塞滿。">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <img src="favicon.png" alt="">
+    <span class="title">全知筆記</span>
+    <span id="account" class="muted"></span>
+    <div id="gsi"></div>
+    <a id="admin-link" class="btn primary" href="admin.html" hidden>管理後台</a>
+  </header>
+  <main>
+    <nav class="tabs" id="tabs">
+      <button data-doc="" class="active">介紹</button>
+      <button data-doc="terms">使用者條款</button>
+      <button data-doc="privacy">隱私權政策</button>
+    </nav>
+    <article class="card legal" id="doc" hidden></article>
+    <div id="intro">
+      <div class="card">
+        <div class="row">
+          <img src="icon_256.png" alt="App 圖示" width="96" height="96" style="border-radius: 22px">
+          <div class="grow">
+            <h1 style="margin: 0; font-size: 22px">全知筆記</h1>
+            <p style="margin: 6px 0 0">不會把手機塞滿的筆記本：文字留在手機，圖片、GIF 與影片放你自己的 Google 雲端硬碟，想看的時候再拿回來。</p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 style="margin-top: 0; font-size: 17px">可以做什麼</h2>
+        <ul>
+          <li>用記事本、標籤與星號整理筆記，再用搜尋與篩選找回來。</li>
+          <li>標題、清單、引用、顏色與字體，加上圖片、會動的 GIF 與影片；圖片可以選擇保留原檔。</li>
+          <li>替筆記設提醒，時間到手機會跳通知。</li>
+          <li>開啟雲端功能後，上傳完成的圖片與影片 7 天沒看就從手機清掉，點開時再從雲端下載。</li>
+          <li>兩支手機改到同一則筆記時，兩份都會留下來。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2 style="margin-top: 0; font-size: 17px">你的筆記只在你手上</h2>
+        <ul>
+          <li>筆記、圖片與影片只存在你的手機，或你自己的 Google 雲端硬碟（開啟雲端功能時）。</li>
+          <li>匯出檔整份加密，只能用匯出時的 Google 帳號匯入；我們拿不到金鑰。</li>
+          <li>沒有廣告，也沒有任何分析工具。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2 style="margin-top: 0; font-size: 17px">下載</h2>
+        <p class="row" id="apk" hidden>
+          <a id="apk-link" class="btn primary" href="">下載最新版全知筆記</a>
+          <span id="apk-version" class="muted"></span>
+        </p>
+        <p id="apk-soon" style="margin: 0 0 8px">Android 安裝檔準備中。</p>
+        <p class="muted" id="apk-note" hidden style="margin: 0 0 8px">Android 手機下載後點開安裝；第一次安裝需要允許瀏覽器「安裝不明應用程式」。</p>
+        <p id="play" style="margin: 0">目前尚未在 Google Play 上架。</p>
+      </div>
+      <!-- Fonts the app offers and where each comes from. The source line of the installable font is
+           the wording its licence asks products that use the font to show. -->
+      <div class="card">
+        <h2 style="margin-top: 0; font-size: 17px">字體</h2>
+        <ul style="margin-bottom: 0">
+          <li>內建 Noto Sans TC（SIL Open Font License 1.1）。</li>
+          <li>可以另外安裝「全字庫正楷體」。來源：數位發展部，CNS11643中文標準交換碼全字庫網站，<a href="https://www.cns11643.gov.tw" rel="noopener" target="_blank">https://www.cns11643.gov.tw</a></li>
+        </ul>
+      </div>
+    </div>
+    <p id="login-note" class="muted"></p>
+  </main>
+  <footer>阿舍老師 · <a href="mailto:tutorarthurouat@outlook.com">tutorarthurouat@outlook.com</a></footer>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/md.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>
