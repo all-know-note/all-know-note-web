@@ -81,7 +81,7 @@ all-know-note-web/
 ├── js/admin.js         管理後台
 ├── js/md.js            Markdown → HTML
 ├── legal/              條款與政策（從 App 複製）
-└── favicon.png、apple-touch-icon.png、icon_256.png
+└── favicon.png、apple-touch-icon.png、icon_256.png  換圖時，三個 HTML 裡網址後面的 `?v=` 要加一，瀏覽器才會重新抓
 ```
 
 ### 已知限制
@@ -221,7 +221,7 @@ all-know-note-web/
 ├── js/admin.js         admin console
 ├── js/md.js            Markdown → HTML
 ├── legal/              terms and policy (copied from the app)
-└── favicon.png, apple-touch-icon.png, icon_256.png
+└── favicon.png, apple-touch-icon.png, icon_256.png  when replacing them, raise the `?v=` after their addresses in the three HTML files, or browsers keep the old ones
 ```
 
 ### Known Limitations
