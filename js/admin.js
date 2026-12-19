@@ -394,6 +394,8 @@
     return `<h4>記錄檔（${lines.length} 行）</h4><pre class="log">${esc(lines.join("\n"))}</pre>
       ${logs.exit_reasons && logs.exit_reasons.length ? `<h4>上次結束原因</h4><pre class="log">${esc(toJson(logs.exit_reasons, 1))}</pre>` : ""}
       ${logs.logs !== undefined && !Array.isArray(logs.logs) ? `<pre class="log">${esc(toJson(logs.logs))}</pre>` : ""}
+      ${logs.native_crash ? `<h4>原生層當機</h4><pre class="log">${esc(typeof logs.native_crash === "string" ? logs.native_crash : toJson(logs.native_crash))}</pre>` : ""}
+      ${logs.logcat ? `<h4>logcat 摘錄</h4><pre class="log">${esc(typeof logs.logcat === "string" ? logs.logcat : toJson(logs.logcat))}</pre>` : ""}
       ${logs.text ? `<pre class="log">${esc(logs.text)}</pre>` : ""}`;
   }
 

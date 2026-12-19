@@ -63,9 +63,13 @@
       xhr.setRequestHeader("Content-Type", "application/gzip");
       xhr.upload.onprogress = (ev) => { if (ev.lengthComputable && onProgress) onProgress(ev.loaded / ev.total); };
       xhr.onload = () => {
-        let data = {};
-        try { data = JSON.parse(xhr.responseText); } catch (e) { /* not JSON */ }
-        if (xhr.status >= 200 && xhr.status < 300) return resolve(data);
+        let data = {}, readable = true;
+        try { data = JSON.parse(xhr.responseText); } catch (e) { readable = false; }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          // Same as call(): a success that can't be read is an error, not an upload with nothing to show.
+          if (!readable) return reject({ status: xhr.status, error: "後端回應的內容看不懂，請重新整理再試" });
+          return resolve(data);
+        }
         if (xhr.status === 401) endSession(t);
         reject({ status: xhr.status, code: data.code, error: data.error || `後端回應錯誤（${xhr.status}）` });
       };
