@@ -18,9 +18,14 @@
     return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute} GMT+8`;
   };
   const mb = (bytes) => (bytes / 1024 / 1024).toFixed(1) + " MB";
+  // For what a phone sent (snapshot, log lines): JSON.stringify throws on nesting a few thousand deep,
+  // and one such value must not keep the whole report from opening.
+  const toJson = (value, indent) => {
+    try { return JSON.stringify(value, null, indent); } catch { return "（內容巢狀太深，無法顯示）"; }
+  };
   // Every load takes a number; a slow old response that comes back after a newer one is dropped
   // instead of overwriting the newer screen.
-  const gen = { fonts: 0, version: 0, feedback: 0, detail: 0, admins: 0, audit: 0, system: 0 };
+  const gen = { fonts: 0, overview: 0, version: 0, feedback: 0, detail: 0, admins: 0, audit: 0, system: 0 };
   let feedbackFilters = { kind: "", status: "", app_version: "", device_model: "", page: 1 };
   // Font uploads in progress: font id → progress (0–1). Kept here, not on the page: the font list is
   // rebuilt by any edit, publish or tab switch during an upload, and the rebuilt entry must still
@@ -57,7 +62,7 @@
       $("status").hidden = true;
       $("app").hidden = false;
       $("logout").hidden = false;
-      await loadFonts();
+      await loadFonts(true);
     } catch (e) {
       if (e.status === 401 || e.status === 403) return showLogin();
       // Backend asleep or unreachable: the session is still stored; stay so a reload can retry.
@@ -76,16 +81,33 @@
     if (!tab) return;
     for (const b of $("tabs").querySelectorAll("button")) b.classList.toggle("active", b.dataset.tab === tab);
     for (const t of TABS) $("tab-" + t).hidden = t !== tab;
-    ({ fonts: loadFonts, version: loadVersion, feedback: loadFeedback, admins: loadAdmins, audit: loadAudit, system: loadSystem })[tab]();
+    ({ fonts: () => loadFonts(true), version: loadVersion, feedback: loadFeedback, admins: loadAdmins, audit: loadAudit, system: loadSystem })[tab]();
   };
 
   // ── Fonts ───────────────────────────────────────────────
-  async function loadFonts() {
+  // The overview (upload configured, cache consistent) only changes with a publish or a cache reload,
+  // so editing a field refetches the font list alone and reuses the last overview. It is fetched again
+  // on entering the tab and after a publish (withOverview).
+  // Asked for but not stored yet: every load fetches it until one is, so a load that starts meanwhile (an
+  // upload ending, a field saved) can't bring back the overview from before a publish. Kept by its own
+  // number, so a fresh one is kept even when the font list it came with is dropped as stale.
+  let fontsOverview = null;
+  let overviewWanted = false;
+
+  async function loadFonts(withOverview) {
     const mine = ++gen.fonts;
+    if (withOverview === true) overviewWanted = true;
     await run(async () => {
-      const [data, o] = await Promise.all([api.call("GET", "/api/admin/fonts"), api.call("GET", "/api/admin/overview")]);
+      const fresh = overviewWanted || !fontsOverview;
+      const ours = fresh ? ++gen.overview : null;
+      const [data, o] = await Promise.all([api.call("GET", "/api/admin/fonts"),
+        fresh ? api.call("GET", "/api/admin/overview") : fontsOverview]);
+      if (fresh && ours === gen.overview) {
+        fontsOverview = o;
+        overviewWanted = false;
+      }
       if (mine !== gen.fonts) return;
-      renderFonts(data, o);
+      renderFonts(data, fontsOverview);
     });
   }
 
@@ -205,7 +227,7 @@
       run(async () => {
         const r = await api.call("POST", "/api/admin/fonts/publish");
         message(`已發布版本 ${r.version}（${r.count} 個字體）${r.cache_reloaded ? "" : CACHE_STALE}`, r.cache_reloaded ? "" : "warn");
-        await loadFonts();
+        await loadFonts(true);
       });
     };
     $("add-font").onclick = () => run(async () => {
@@ -360,12 +382,18 @@
 
   function renderLogs(logs) {
     if (!logs) return '<p class="muted">沒有記錄檔（「提供建議」不附記錄檔）。</p>';
-    const lines = (logs.logs || []).map((l) => {
+    // The attachment is whatever the phone sent. Reports stored before the backend checked its shape
+    // can hold anything, and each must still open (its delete button is in this view): a list that
+    // isn't one is skipped, and a line that isn't an object is shown as raw JSON.
+    if (typeof logs !== "object" || Array.isArray(logs)) logs = { text: toJson(logs) };
+    const lines = (Array.isArray(logs.logs) ? logs.logs : []).map((l) => {
+      if (!l || typeof l !== "object" || Array.isArray(l)) return toJson(l);
       const { t, lv, c, ...rest } = l;
-      return `${t} ${String(lv).toUpperCase().padEnd(5)} ${c} ${Object.keys(rest).length ? JSON.stringify(rest) : ""}`;
+      return `${t} ${String(lv).toUpperCase().padEnd(5)} ${c} ${Object.keys(rest).length ? toJson(rest) : ""}`;
     });
     return `<h4>記錄檔（${lines.length} 行）</h4><pre class="log">${esc(lines.join("\n"))}</pre>
-      ${logs.exit_reasons && logs.exit_reasons.length ? `<h4>上次結束原因</h4><pre class="log">${esc(JSON.stringify(logs.exit_reasons, null, 1))}</pre>` : ""}
+      ${logs.exit_reasons && logs.exit_reasons.length ? `<h4>上次結束原因</h4><pre class="log">${esc(toJson(logs.exit_reasons, 1))}</pre>` : ""}
+      ${logs.logs !== undefined && !Array.isArray(logs.logs) ? `<pre class="log">${esc(toJson(logs.logs))}</pre>` : ""}
       ${logs.text ? `<pre class="log">${esc(logs.text)}</pre>` : ""}`;
   }
 
@@ -386,7 +414,7 @@
           <button id="fb-save" class="primary">儲存</button>
           <button id="fb-delete" class="danger">刪除</button>
         </div>
-        <h4>快照</h4><pre class="log">${esc(JSON.stringify(f.snapshot, null, 1))}</pre>
+        <h4>快照</h4><pre class="log">${esc(toJson(f.snapshot, 1))}</pre>
         ${renderLogs(f.logs)}
       </div>`;
       $("fb-close").onclick = () => { $("fb-detail").innerHTML = ""; };
@@ -429,13 +457,14 @@
   }
 
   // ── Audit log ───────────────────────────────────────────
-  // Read-only: who changed what in this console, newest first. The backend records every write and
-  // every refused request (router-backend shared/audit_log.py) and keeps 180 days.
+  // Read-only: who changed what in this console, newest first. The backend records every write, every
+  // refused request and every opened feedback report (router-backend shared/audit_log.py) and keeps
+  // 180 days.
   const AUDIT_ACTIONS = {
     login: "登入", logout: "登出", logout_all: "登出所有裝置", reload_cache: "重新載入快取",
     create_font: "新增字體", update_font: "修改字體", delete_font: "刪除字體", upload_font_file: "上傳字體檔", publish_fonts: "發布字體清單",
     put_app_config: "修改 App 版本設定",
-    update_feedback: "修改意見回饋", delete_feedback: "刪除意見回饋", delete_feedback_by_email: "依 Email 刪除意見回饋",
+    get_feedback: "查看意見回饋", update_feedback: "修改意見回饋", delete_feedback: "刪除意見回饋", delete_feedback_by_email: "依 Email 刪除意見回饋",
     add_admin: "新增管理員", remove_admin: "移除管理員",
   };
   const AUDIT_RESULTS = { ok: "成功", denied: "被拒", failed: "失敗" };
@@ -471,9 +500,11 @@
       $("tab-system").innerHTML = `<div class="card">
         <p>快取的字體清單版本：${esc(o.cache.loaded ? (o.cache.fonts_version || "還沒發布") : "還沒載入")}<br>
         資料庫的字體清單版本：${esc(o.fonts_version || "還沒發布")}<br>
+        快取的 App 版本設定：${esc(o.cache.loaded ? fmtTime(o.cache.app_config_updated_at) : "還沒載入")} 修改的版本<br>
+        資料庫的 App 版本設定：${esc(fmtTime(o.app_config_updated_at))} 修改的版本<br>
         ${o.cache_consistent ? '<span class="ok">一致</span>' : '<span class="warn">不一致</span>'}
         <span class="muted">（快取載入時間 ${esc(fmtTime(o.cache.loaded_at))}）</span></p>
-        <p>意見回饋資料表：${o.feedback_table_mb} MB（上限 ${o.feedback_table_limit_mb} MB）｜新的意見回饋 ${o.new_feedback} 則</p>
+        <p>意見回饋資料量：${o.feedback_table_mb} MB（上限 ${o.feedback_table_limit_mb} MB）｜新的意見回饋 ${o.new_feedback} 則</p>
         <button id="reload-cache">重新載入快取</button>
         <p class="muted">萬一曾用 SQL 直接改了資料，按這個鈕或重啟後端即可。</p>
       </div>

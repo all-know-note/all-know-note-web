@@ -37,12 +37,15 @@
       clearTimeout(timer);
     }
     if (raw && resp.ok) return resp;
-    let data = {};
-    try { data = await resp.json(); } catch (e) { /* 不是 JSON */ }
+    let data = {}, readable = true;
+    try { data = await resp.json(); } catch (e) { readable = false; }
     if (!resp.ok) {
       if (resp.status === 401) endSession(t);
       throw { status: resp.status, code: data.code, error: data.error || `後端回應錯誤（${resp.status}）` };
     }
+    // An answer that says it went well but can't be read is an error, not an empty answer: shown as empty,
+    // it would pass for a page with nothing on it.
+    if (!readable) throw { status: resp.status, error: "後端回應的內容看不懂，請重新整理再試" };
     return data;
   }
 
