@@ -10,5 +10,5 @@ window.AKN_CONFIG = {
   // The home page's download button links to the APK on the all-know-note-app GitHub Release.
   // For a new version: create Release v<version> with all-know-note-<version>.apk attached, then set
   // this. Empty hides the button and shows 「準備中」.
-  apkVersion: "1.1.0",
+  apkVersion: "1.2.0",
 };
