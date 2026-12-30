@@ -1,6 +1,6 @@
-// Home page: Google sign-in for admins. Ordinary users signing in get nothing;
-// an admin gets the 管理後台 link. The credential goes to the backend once to check for an admin and
-// is then discarded; the admin session that comes back is what the console uses.
+// Home page: Google sign-in for admins, who get the 管理後台 link. The credential goes to the backend once to
+// check for an admin and is then discarded; the admin session that comes back is what the console uses.
+// Everybody's own notes are on cloud.html, which signs in by itself and has nothing to do with the backend.
 (function () {
   const cfg = window.AKN_CONFIG;
   const api = window.aknApi;
@@ -88,7 +88,7 @@
       $("login-note").textContent = "";
       await showAdmin();
     } catch (e) {
-      $("login-note").textContent = e.status === 403 ? "已登入。這個帳號不是管理員，網站上沒有其他功能。" : e.error;
+      $("login-note").textContent = e.status === 403 ? "已登入。這個帳號不是管理員。要看自己的筆記，請按「看我的筆記」。" : e.error;
     }
   }
 
